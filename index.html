@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>表达练习抽题系统</title>
+<meta name="description" content="每天抽一个词，讲90秒。随机抽题、计时开讲、讲完自评的中文表达练习工具。" />
+<style>
+  :root{
+    --bg:#0a0f0d; --surface:#141a17; --surface2:#1a211d; --text:#f3ead9;
+    --dim:#9aa79b; --border:#2a332e; --accent:#e08a3c; --accent2:#f0a35e;
+    --on-accent:#1c1206; --green:#7fb069; --cyan:#6fd3e7;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:
+      radial-gradient(900px 480px at 50% -120px, rgba(224,138,60,.14), transparent 60%),
+      radial-gradient(700px 500px at 85% 110%, rgba(127,176,105,.08), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    -webkit-tap-highlight-color:transparent;
+  }
+  .serif{font-family:"Songti SC","STSong","SimSun","NSimSun",Georgia,serif}
+  button,select,summary,input{font:inherit}
+  button{cursor:pointer}
+  button:disabled{cursor:not-allowed;opacity:.38}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 40px}
+
+  header{text-align:center;padding:18px 0 6px}
+  h1{margin:0;font-size:clamp(30px,6vw,44px);letter-spacing:.04em;font-weight:700}
+  .sub{margin:10px 0 0;color:var(--dim);font-size:15px;line-height:1.7}
+  .sub b{color:var(--accent2);font-weight:600}
+
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:26px 0 14px}
+  .mode{
+    min-height:76px;border:1px solid var(--border);border-radius:20px;background:var(--surface);
+    color:var(--text);padding:14px 12px;text-align:center;transition:border-color .2s,background .2s,transform .15s;
+  }
+  .mode:active{transform:scale(.98)}
+  .mode .t{display:block;font-size:19px;font-weight:700}
+  .mode .d{display:block;margin-top:4px;font-size:13px;color:var(--dim);line-height:1.5}
+  .mode[aria-pressed="true"]{border-color:var(--accent);background:linear-gradient(180deg,rgba(224,138,60,.16),rgba(224,138,60,.05))}
+  .mode[aria-pressed="true"] .d{color:#d8c9ae}
+
+  .catrow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:4px 0 18px}
+  .catrow label{color:var(--dim);font-size:14px}
+  select{
+    min-height:44px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);
+    color:var(--text);padding:0 40px 0 18px;font-size:16px;appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23e08a3c' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 16px center;
+  }
+  .bankcount{color:var(--dim);font-size:13px}
+
+  .stage{
+    border:1px solid var(--border);border-radius:28px;background:linear-gradient(180deg,var(--surface2),var(--surface));
+    padding:44px 20px 36px;text-align:center;min-height:250px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  }
+  .stage .cat{font-size:13px;color:var(--accent2);letter-spacing:.35em;text-indent:.35em;min-height:18px}
+  .word{font-size:clamp(44px,11vw,76px);line-height:1.15;font-weight:700;word-break:break-word}
+  .word.placeholder{color:#5d6a5f;font-size:clamp(30px,7vw,44px)}
+  .word.settle{animation:settle .38s ease-out}
+  .word.spinning{opacity:.75}
+  @keyframes settle{from{opacity:.2;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+  .hint{color:var(--dim);font-size:14px;line-height:1.7;margin:0;max-width:480px}
+  .hint b{color:var(--text);font-weight:600}
+
+  .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:22px 0 8px}
+  .btn{
+    min-height:56px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);
+    color:var(--text);padding:0 30px;font-size:17px;font-weight:700;transition:transform .15s,background .2s;
+  }
+  .btn:active:not(:disabled){transform:scale(.97)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);padding:0 38px}
+  .btn.primary:hover:not(:disabled){background:var(--accent2)}
+
+  section.card{
+    border:1px solid var(--border);border-radius:24px;background:var(--surface);
+    padding:22px;margin-top:20px;
+  }
+  section.card h2{margin:0 0 4px;font-size:21px}
+  section.card .lead{margin:0 0 16px;color:var(--dim);font-size:14px;line-height:1.7}
+
+  .setrow{padding:14px 0;border-top:1px solid var(--border)}
+  .setrow:first-of-type{border-top:none;padding-top:2px}
+  .sethead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .sethead .name{font-weight:700;font-size:16px}
+  .sethead .val{color:var(--accent2);font-weight:700;font-size:16px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+  .chip{
+    min-height:40px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);
+    color:var(--text);padding:0 18px;font-size:15px;font-weight:600;
+  }
+  .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  input[type="range"]{width:100%;height:44px;accent-color:var(--accent);margin:2px 0 0}
+  .range-ends{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;margin-top:-6px}
+  .switchrow{display:flex;justify-content:space-between;align-items:center;gap:16px}
+  .switchrow .desc{color:var(--dim);font-size:13px;margin-top:3px;line-height:1.6}
+  .switch{position:relative;flex:none;width:58px;height:36px;display:inline-block}
+  .switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+  .switch .track{position:absolute;inset:0;border-radius:999px;background:#2c362f;transition:background .2s;pointer-events:none}
+  .switch .track::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#cbbfa5;transition:transform .2s,background .2s}
+  .switch input:checked + .track{background:var(--accent)}
+  .switch input:checked + .track::after{transform:translateX(22px);background:#fff6e8}
+  .switch input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:2px}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:6px}
+  .stat{background:var(--surface2);border:1px solid var(--border);border-radius:18px;padding:16px 8px;text-align:center}
+  .stat .n{font-size:30px;font-weight:700;color:var(--accent2);line-height:1.1}
+  .stat .l{color:var(--dim);font-size:13px;margin-top:4px}
+  .records{list-style:none;margin:14px 0 0;padding:0}
+  .records li{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+    padding:11px 2px;border-top:1px solid var(--border);font-size:15px;
+  }
+  .records .w{font-weight:700}
+  .records .meta{color:var(--dim);font-size:13px}
+  .records .stars{color:var(--accent2);letter-spacing:2px;font-size:14px}
+  .empty{color:var(--dim);font-size:14px;line-height:1.8;margin:12px 0 0}
+
+  details.advice{border:1px solid var(--border);border-radius:24px;background:var(--surface);margin-top:20px;overflow:hidden}
+  details.advice > summary{
+    list-style:none;cursor:pointer;padding:20px 22px;min-height:44px;
+    display:flex;justify-content:space-between;align-items:center;gap:14px;
+  }
+  details.advice > summary::-webkit-details-marker{display:none}
+  details.advice > summary .t{font-size:21px;font-weight:700;display:block}
+  details.advice > summary .d{color:var(--dim);font-size:13px;display:block;margin-top:3px}
+  details.advice > summary .chev{color:var(--accent);font-size:20px;flex:none;transition:transform .2s}
+  details.advice[open] > summary .chev{transform:rotate(180deg)}
+  .advice-body{padding:0 22px 18px}
+  details.item{border-top:1px solid var(--border)}
+  details.item > summary{
+    list-style:none;cursor:pointer;padding:15px 2px;min-height:44px;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;font-size:16px;
+  }
+  details.item > summary::-webkit-details-marker{display:none}
+  details.item > summary .plus{color:var(--accent);font-size:19px;flex:none}
+  details.item[open] > summary .plus{transform:rotate(45deg)}
+  details.item .body{color:#cfc4ab;font-size:15px;line-height:1.85;padding:0 2px 16px}
+  details.item .body p{margin:0 0 8px}
+  details.item .body ol,details.item .body ul{margin:0;padding-left:22px}
+  details.item .body li{margin:4px 0}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}
+  .flow span{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600;color:var(--text)}
+  .flow i{color:var(--accent);font-style:normal}
+
+  footer{text-align:center;color:var(--dim);font-size:14px;margin-top:34px;line-height:1.8}
+  footer .serif{color:#cbbfa5;font-size:16px}
+
+  /* ---------- timer overlay ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:50;background:radial-gradient(800px 520px at 50% 0%,rgba(224,138,60,.13),transparent 60%),#070b09;
+    display:none;flex-direction:column;align-items:center;justify-content:center;
+    padding:28px 20px calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    text-align:center;overflow-y:auto;
+  }
+  .overlay.open{display:flex}
+  .overlay .close{
+    position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;
+    width:48px;height:48px;border-radius:50%;border:1px solid var(--border);
+    background:var(--surface2);color:var(--text);font-size:20px;line-height:1;
+  }
+  .phase{color:var(--accent2);letter-spacing:.35em;text-indent:.35em;font-size:14px;font-weight:700}
+  .ov-word{font-size:clamp(38px,9vw,60px);font-weight:700;margin:12px 0 4px;line-height:1.2;word-break:break-word}
+  .ringwrap{position:relative;width:min(270px,72vw);aspect-ratio:1;margin:16px 0 6px}
+  .ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring-bg{fill:none;stroke:#232d27;stroke-width:10}
+  .ring-fg{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+  .ring-fg.research{stroke:var(--cyan)}
+  .clock{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  }
+  .clock .time{font-size:clamp(52px,14vw,68px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+  .clock .of{color:var(--dim);font-size:14px}
+  .pills{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px 0 4px}
+  .pill{
+    border:1px solid var(--border);border-radius:999px;padding:9px 20px;font-size:16px;font-weight:700;
+    color:#6d7a6e;background:var(--surface);transition:all .4s;
+  }
+  .pill.on{color:var(--on-accent);background:var(--accent);border-color:var(--accent)}
+  .pill.done{color:var(--accent2);border-color:rgba(224,138,60,.55)}
+  .ov-hint{color:var(--dim);font-size:14px;line-height:1.7;margin:12px 0 0;max-width:440px}
+  .ov-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:24px}
+  .timeup{font-size:clamp(40px,10vw,58px);font-weight:700;color:var(--accent2);margin:10px 0 2px}
+
+  .review{width:min(460px,100%);text-align:left;margin-top:14px}
+  .review h3{margin:18px 0 10px;font-size:16px}
+  .fluency{display:flex;gap:8px}
+  .fluency button{
+    flex:1;min-height:52px;border-radius:14px;border:1px solid var(--border);
+    background:var(--surface2);color:var(--text);font-size:19px;font-weight:700;
+  }
+  .fluency button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .fluency-labels{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;margin-top:6px}
+  .checks{display:flex;gap:8px;flex-wrap:wrap}
+  .checks label{
+    display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;
+    border:1px solid var(--border);border-radius:999px;background:var(--surface2);
+    font-size:15px;font-weight:600;cursor:pointer;
+  }
+  .checks input{width:19px;height:19px;accent-color:var(--accent);margin:0}
+  .checks label:has(input:checked){border-color:var(--accent);background:rgba(224,138,60,.14)}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--accent);color:var(--on-accent);
+    font-weight:700;font-size:15px;padding:13px 24px;border-radius:999px;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;z-index:60;max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:520px){
+    .wrap{padding:18px 14px 32px}
+    .modes{gap:9px}
+    .mode .t{font-size:17px}
+    .stage{min-height:220px;padding:34px 14px 28px}
+    .actions .btn{flex:1;padding:0 12px}
+    section.card{padding:18px 16px}
+    .stats{gap:8px}
+    .stat .n{font-size:25px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .word.settle{animation:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="serif">表达练习抽题系统</h1>
+    <p class="sub">抽一个词，立刻开口讲。<br>不用想得完美，先把想法<b>变成句子</b>。</p>
+  </header>
+
+  <div class="modes" role="group" aria-label="练习模式">
+    <button type="button" class="mode" id="mode-cuff" aria-pressed="true">
+      <span class="t">🧠 即兴开讲</span>
+      <span class="d">抽到词，马上讲，不查资料</span>
+    </button>
+    <button type="button" class="mode" id="mode-deep" aria-pressed="false">
+      <span class="t">🔍 深度研究</span>
+      <span class="d">先研究想清楚，再开口讲</span>
+    </button>
+  </div>
+
+  <div class="catrow">
+    <label for="category">题目分类</label>
+    <select id="category" aria-label="题目分类"></select>
+    <span class="bankcount" id="bankcount"></span>
+  </div>
+
+  <div class="stage" aria-live="polite">
+    <div class="cat" id="word-cat"></div>
+    <div class="word serif placeholder" id="word">准备好了吗？</div>
+    <p class="hint" id="stage-hint">点「抽一个词」，落定后就开始计时。<br>讲的时候记住三步：<b>是什么？所以呢？然后呢？</b></p>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn primary" id="draw">🎲 抽一个词</button>
+    <button type="button" class="btn" id="start" disabled>▶ 开始演讲</button>
+  </div>
+
+  <section class="card" aria-label="设置">
+    <h2 class="serif">设置</h2>
+    <p class="lead">按你现在的节奏来，讲顺了再慢慢加时长。</p>
+
+    <div class="setrow">
+      <div class="sethead"><span class="name">🎤 演讲时长</span><span class="val" id="speech-val"></span></div>
+      <div class="chips" id="speech-chips">
+        <button type="button" class="chip" data-sec="60">60 秒</button>
+        <button type="button" class="chip" data-sec="90">90 秒</button>
+        <button type="button" class="chip" data-sec="180">3 分钟</button>
+      </div>
+      <input type="range" id="speech-range" min="60" max="600" step="30" aria-label="演讲时长（秒）" />
+      <div class="range-ends"><span>1 分钟</span><span>10 分钟</span></div>
+    </div>
+
+    <div class="setrow" id="research-row">
+      <div class="sethead"><span class="name">🔍 研究时长</span><span class="val" id="research-val"></span></div>
+      <input type="range" id="research-range" min="1" max="60" step="1" aria-label="研究时长（分钟）" />
+      <div class="range-ends"><span>1 分钟</span><span>60 分钟</span></div>
+    </div>
+
+    <div class="setrow switchrow">
+      <div>
+        <div class="name" style="font-weight:700">🔇 静音</div>
+        <div class="desc">关掉抽词、计时开始和结束的提示音</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="mute" aria-label="静音" />
+        <span class="track"></span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card" aria-label="练习记录">
+    <h2 class="serif">练习记录</h2>
+    <p class="lead">记录只存在你这台设备的浏览器里，不用注册账号。</p>
+    <div class="stats">
+      <div class="stat"><div class="n" id="stat-today">0</div><div class="l">今日练习</div></div>
+      <div class="stat"><div class="n" id="stat-streak">0</div><div class="l">连续天数</div></div>
+      <div class="stat"><div class="n" id="stat-total">0</div><div class="l">累计次数</div></div>
+    </div>
+    <ul class="records" id="records"></ul>
+    <p class="empty" id="records-empty">还没有记录。抽一个词，讲完给自己打个分，第一条就有了。</p>
+  </section>
+
+  <details class="advice" id="advice">
+    <summary>
+      <span>
+        <span class="t serif">Muse 的建议</span>
+        <span class="d">7 条表达方法收在这里，点开看</span>
+      </span>
+      <span class="chev">▾</span>
+    </summary>
+    <div class="advice-body">
+      <details class="item">
+        <summary>核心理念：先有画面，再有句子 <span class="plus">＋</span></summary>
+        <div class="body">
+          <p>把想法变成句子。不要一上来想大道理，先想一个具体的画面：你在哪里、看见了什么、当时是什么感觉。</p>
+          <p>开口前先问自己三个问题：<b>我见过什么？我感受过什么？我最后怎么看？</b>答案就是你接下来要讲的内容。</p>
+        </div>
+      </details>
+      <details class="item">
+        <summary>每日练习流程 <span class="plus">＋</span></summary>
+        <div class="body">
+          <ol>
+            <li><b>记素材</b>——写下今天的一个画面、一种情绪、一个小观点。</li>
+            <li><b>抽词开讲</b>——抽一个词，计时讲 60～90 秒，不停下来想。</li>
+            <li><b>输入后复述</b>——看完一个视频，关掉它，用 1 分钟复述记住的内容。</li>
+            <li><b>同题复练</b>——挑一个话题，依次讲 3 分钟、2 分钟、1 分钟。</li>
+            <li><b>打分复盘</b>——给自己打分，记一句：哪里卡了，下次注意什么。</li>
+          </ol>
+        </div>
+      </details>
+      <details class="item">
+        <summary>表达结构 <span class="plus">＋</span></summary>
+        <div class="body">
+          <div class="flow"><span>结论</span><i>→</i><span>理由</span><i>→</i><span>例子</span><i>→</i><span>总结</span></div>
+          <p>先说结论，再给理由，再举一个具体的例子，最后收一句总结。一句只说一个意思，句子短一点没关系。</p>
+          <p>卡住的时候，用<b>停顿</b>代替「嗯、啊、然后就是」这些填充词。停顿两秒，听起来反而更稳。</p>
+        </div>
+      </details>
+      <details class="item">
+        <summary>每日素材库 <span class="plus">＋</span></summary>
+        <div class="body">
+          <p>每天记三样东西，各一句话就够：</p>
+          <ul>
+            <li><b>一个画面</b>——今天看见的某个具体场景；</li>
+            <li><b>一种情绪</b>——今天最明显的感受，是什么引起的；</li>
+            <li><b>一个小观点</b>——你对某件事的一句看法。</li>
+          </ul>
+          <p>讲不出例子的时候，素材库就是你的弹药库。</p>
+        </div>
+      </details>
+      <details class="item">
+        <summary>输入后输出：1 分钟复述 <span class="plus">＋</span></summary>
+        <div class="body">
+          <p>看完视频或读完一篇文章，立刻关掉它。用 1 分钟把记住的内容讲出来，再写下来。</p>
+          <p>讲不出来的地方，就是你其实没看懂的地方。复述一次，比再看一遍管用。</p>
+        </div>
+      </details>
+      <details class="item">
+        <summary>复练方法：3 → 2 → 1 分钟压缩 <span class="plus">＋</span></summary>
+        <div class="body">
+          <p>同一个题讲三遍：先讲 3 分钟，再讲 2 分钟，最后 1 分钟。内容不变，只压缩。</p>
+          <p>压缩会逼你分清：哪句是核心，哪句是废话。讲到 1 分钟还完整，说明你真的想清楚了。</p>
+        </div>
+      </details>
+      <details class="item">
+        <summary>评价标准 <span class="plus">＋</span></summary>
+        <div class="body">
+          <p>每次讲完，只看三件事：</p>
+          <ul>
+            <li><b>结论清楚</b>——听的人能一句话复述你的观点吗？</li>
+            <li><b>逻辑顺</b>——理由和例子跟得上结论吗？</li>
+            <li><b>填充词少</b>——「嗯、啊、然后」出现了几次？</li>
+          </ul>
+          <p>再给流畅度打个分（1 很卡 → 5 很顺）。不用跟别人比，跟上周的自己比。</p>
+        </div>
+      </details>
+    </div>
+  </details>
+
+  <footer>
+    <div class="serif">每天抽一个词，讲 90 秒</div>
+    <div>表达不是天赋，是每天开口的次数。</div>
+  </footer>
+</div>
+
+<!-- timer overlay -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="计时">
+  <button type="button" class="close" id="ov-close" aria-label="关闭">✕</button>
+
+  <div id="ov-timer">
+    <div class="phase" id="ov-phase">演讲中</div>
+    <div class="ov-word serif" id="ov-word"></div>
+    <div class="ringwrap">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="ring-bg" cx="100" cy="100" r="88"></circle>
+        <circle class="ring-fg" id="ring" cx="100" cy="100" r="88"></circle>
+      </svg>
+      <div class="clock">
+        <div class="time" id="ov-time">1:00</div>
+        <div class="of" id="ov-of"></div>
+      </div>
+    </div>
+    <div class="pills" id="ov-pills">
+      <span class="pill" data-pill="0">是什么？</span>
+      <span class="pill" data-pill="1">所以呢？</span>
+      <span class="pill" data-pill="2">然后呢？</span>
+    </div>
+    <p class="ov-hint" id="ov-hint"></p>
+    <div class="ov-actions">
+      <button type="button" class="btn" id="ov-pause">⏸ 暂停</button>
+      <button type="button" class="btn primary" id="ov-next" style="display:none">研究完了，开始演讲 →</button>
+      <button type="button" class="btn" id="ov-finish" style="display:none">讲完了，去自评</button>
+    </div>
+  </div>
+
+  <div id="ov-review" style="display:none">
+    <div class="timeup serif" id="review-title">时间到 🎉</div>
+    <div class="ov-word serif" id="review-word" style="font-size:clamp(28px,7vw,40px)"></div>
+    <p class="ov-hint" style="margin:4px auto 0">讲完了。给自己打个分，记下来才看得见进步。</p>
+    <div class="review">
+      <h3>流畅度</h3>
+      <div class="fluency" id="fluency" role="group" aria-label="流畅度评分">
+        <button type="button" data-v="1" aria-pressed="false">1</button>
+        <button type="button" data-v="2" aria-pressed="false">2</button>
+        <button type="button" data-v="3" aria-pressed="true">3</button>
+        <button type="button" data-v="4" aria-pressed="false">4</button>
+        <button type="button" data-v="5" aria-pressed="false">5</button>
+      </div>
+      <div class="fluency-labels"><span>1 · 很卡</span><span>5 · 很顺</span></div>
+      <h3>这次做到了吗？</h3>
+      <div class="checks">
+        <label><input type="checkbox" id="chk-conclusion" />结论清楚</label>
+        <label><input type="checkbox" id="chk-logic" />逻辑顺</label>
+        <label><input type="checkbox" id="chk-fillers" />填充词少</label>
+      </div>
+    </div>
+    <div class="ov-actions">
+      <button type="button" class="btn primary" id="review-save">保存记录</button>
+      <button type="button" class="btn" id="review-skip">跳过</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= word bank (300+ topics) ================= */
+var BANK = {"成长": ["沉没成本", "自律", "拖延", "舒适区", "复盘", "耐心", "失败", "习惯", "专注", "自卑", "勇气", "坚持", "选择", "后悔", "成长的代价", "比较", "内耗", "边界感", "长期主义", "知行合一"], "情感": ["孤独", "自由", "朋友", "陪伴", "信任", "告别", "思念", "安全感", "被理解", "亲密关系", "原谅", "嫉妒", "感恩", "脆弱", "倾听", "距离", "承诺", "遗憾", "温暖", "放下"], "工作": ["效率", "沟通", "领导力", "加班", "职业倦怠", "副业", "赚钱", "合作", "竞争", "反馈", "汇报", "机会成本", "专业", "人脉", "裸辞", "目标感", "执行力", "向上管理", "不可替代性", "工作与生活"], "生活": ["幸福", "金钱", "健康", "睡眠", "手机", "旅行", "家乡", "仪式感", "断舍离", "美食", "运动", "时间", "慢下来", "独处", "消费", "房子", "天气", "童年", "衰老", "简单生活"], "社会": ["算法推荐", "短视频", "流量", "舆论", "公平", "规则", "城市", "内卷", "躺平", "成功学", "标签", "隐私", "信任危机", "代沟", "教育", "阶层", "公共空间", "陌生人", "信息茧房", "时代的变化"], "创作": ["灵感", "表达", "故事", "审美", "模仿", "原创", "观众", "坚持更新", "流量焦虑", "作品与人品", "留白", "节奏", "真实", "风格", "爆款", "瓶颈", "热爱", "表达欲", "被看见", "创作的孤独"], "理论概念": ["基本归因谬误", "确认偏误", "锚定效应", "幸存者偏差", "邓宁-克鲁格效应", "认知失调", "习得性无助", "延迟满足", "心流", "晕轮效应", "首因效应", "近因效应", "曝光效应", "蔡格尼克效应", "安慰剂效应", "旁观者效应", "损失厌恶", "框架效应", "冒名顶替综合征", "讨好型人格", "高敏感人群", "依恋类型", "课题分离", "边界感", "从众效应", "权威服从", "峰终定律", "禀赋效应", "现状偏见", "规划谬误", "巴纳姆效应", "霍桑效应", "刻板印象", "投射效应", "聚光灯效应", "透明度错觉", "情绪劳动", "共情疲劳", "心理韧性", "自我效能感", "内在动机", "目标梯度效应", "登门槛效应", "互惠原则", "社会认同", "稀缺性原则", "逆反心理", "认知负荷", "选择悖论", "决策疲劳", "注意力残留", "皮格马利翁效应", "频率错觉", "曼德拉效应", "宜家效应", "邓巴数", "沉没成本", "机会成本", "边际效应", "边际成本", "边际收益", "复利", "马太效应", "帕累托法则", "长尾效应", "网络效应", "飞轮效应", "护城河", "定位理论", "外部性", "公地悲剧", "搭便车", "囚徒困境", "纳什均衡", "零和博弈", "正和博弈", "通货膨胀", "通货紧缩", "杠杆", "现金流", "资产与负债", "注意力经济", "创新者的窘境", "供需关系", "价格歧视", "信息不对称", "逆向选择", "道德风险", "信号传递", "蓝海战略", "红海竞争", "规模经济", "学习曲线", "定价权", "品牌溢价", "用户留存", "产品市场契合度", "最小可行产品", "A/B测试", "漏斗模型", "北极星指标", "用户画像", "口碑营销", "病毒式传播", "订阅制", "免费增值", "平台经济", "共享经济", "零工经济", "创作者经济", "比较优势", "风险分散", "资产配置", "泡沫经济", "经济周期", "垄断", "第一性原理", "奥卡姆剃刀", "逆向思维", "概率思维", "贝叶斯思维", "黑天鹅", "灰犀牛", "反脆弱", "系统思维", "元认知", "批判性思维", "刻意练习", "成长型思维", "固定型思维", "深度工作", "复盘", "知识的诅咒", "二阶思维", "类比思维", "演绎推理", "归纳推理", "思维模型", "跨学科思维", "费曼学习法", "番茄工作法", "艾宾浩斯遗忘曲线", "间隔重复", "主动回忆", "输出倒逼输入", "一万小时定律", "木桶效应", "长板理论", "减法思维", "以终为始", "闭环思维", "结构化思维", "金字塔原理", "MECE原则", "黄金圈法则", "SWOT分析", "决策树", "期望值", "回归均值", "大数定律", "墨菲定律", "帕金森定律", "彼得原理", "鳄鱼法则", "鲶鱼效应", "多米诺效应", "米勒定律", "希克定律", "信息茧房", "回音室效应", "羊群效应", "破窗效应", "蝴蝶效应", "路径依赖", "熵增", "存在主义", "虚无主义", "功利主义", "自由意志", "决定论", "集体无意识", "消费主义", "极简主义", "数字极简主义", "内卷", "躺平", "算法推荐", "碎片化阅读", "终身学习", "个人品牌", "乌合之众", "沉默的螺旋", "议程设置", "媒介即讯息", "娱乐至死", "异化劳动", "工具理性", "现代性", "后现代主义", "相对主义", "怀疑主义", "经验主义", "理性主义", "唯物主义", "唯心主义", "宿命论", "荒诞主义", "犬儒主义", "享乐主义", "斯多葛主义", "无为", "中庸", "社会契约", "契约精神", "集体行动困境", "数字鸿沟", "信息过载", "监控资本主义", "平台垄断", "流量至上", "网红经济", "粉丝经济", "饭圈文化", "网络暴力", "身份认同", "文化认同", "城市化", "老龄化", "少子化", "单身经济", "宠物经济", "夜经济", "数字游民", "远程办公", "斜杠青年", "知识付费"]};
+var CATEGORIES = Object.keys(BANK);
+
+/* ================= storage ================= */
+var SETTINGS_KEY = "expression-practice-settings-v1";
+var RECORDS_KEY = "expression-practice-records-v1";
+function loadJSON(key, fallback){
+  try{ var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch(e){ return fallback; }
+}
+function saveJSON(key, value){
+  try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
+}
+
+var settings = loadJSON(SETTINGS_KEY, null) || {};
+settings = {
+  mode: settings.mode === "deep" ? "deep" : "cuff",
+  category: (settings.category === "全部" || BANK[settings.category]) ? settings.category : "全部",
+  speechSec: Math.min(600, Math.max(60, +settings.speechSec || 60)),
+  researchMin: Math.min(60, Math.max(1, +settings.researchMin || 10)),
+  muted: !!settings.muted
+};
+var records = loadJSON(RECORDS_KEY, []);
+if(!Array.isArray(records)) records = [];
+
+/* ================= sound (WebAudio, synthesized) ================= */
+var audioCtx = null;
+function ensureAudio(){
+  if(settings.muted) return null;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }catch(e){ return null; }
+}
+function tone(freq, dur, delay, type, gain){
+  var ctx = ensureAudio(); if(!ctx) return;
+  var t = ctx.currentTime + (delay || 0);
+  var osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = type || "sine"; osc.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain || 0.12, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(t); osc.stop(t + dur + 0.05);
+}
+function clickSound(){ tone(620, 0.07, 0, "triangle", 0.07); }
+function tickSound(){ tone(920, 0.045, 0, "square", 0.028); }
+function settleSound(){ tone(523.25, 0.16, 0, "sine", 0.13); tone(783.99, 0.28, 0.11, "sine", 0.13); }
+function startSound(){ tone(440, 0.14, 0, "sine", 0.12); tone(659.25, 0.22, 0.12, "sine", 0.12); }
+function endSound(){
+  tone(659.25, 0.18, 0, "sine", 0.13);
+  tone(783.99, 0.18, 0.17, "sine", 0.13);
+  tone(1046.5, 0.42, 0.34, "sine", 0.14);
+}
+
+/* ================= dom ================= */
+function $(id){ return document.getElementById(id); }
+var wordEl = $("word"), wordCatEl = $("word-cat"), hintEl = $("stage-hint");
+var drawBtn = $("draw"), startBtn = $("start"), catSelect = $("category");
+
+var current = null;      /* {word, category} */
+var drawing = false;
+var recent = records.slice(-12).map(function(r){ return r.word; });
+
+/* category select */
+(function buildCategories(){
+  var seenAll = {}, total = 0;
+  CATEGORIES.forEach(function(c){
+    BANK[c].forEach(function(w){ if(!seenAll[w]){ seenAll[w] = 1; total++; } });
+  });
+  var opts = ["全部"].concat(CATEGORIES);
+  opts.forEach(function(c){
+    var o = document.createElement("option");
+    o.value = c;
+    o.textContent = c === "全部" ? "全部（" + total + " 个词）" : c + "（" + BANK[c].length + "）";
+    catSelect.appendChild(o);
+  });
+  catSelect.value = settings.category;
+  $("bankcount").textContent = "词库共 " + total + " 个词";
+})();
+
+function poolFor(category){
+  if(category !== "全部") return BANK[category].map(function(w){ return {word:w, category:category}; });
+  var pool = [], seen = {};
+  CATEGORIES.forEach(function(c){
+    BANK[c].forEach(function(w){
+      if(!seen[w]){ seen[w] = 1; pool.push({word:w, category:c}); }
+    });
+  });
+  return pool;
+}
+function pickWord(pool){
+  var fresh = pool.filter(function(p){ return recent.indexOf(p.word) === -1; });
+  var list = fresh.length ? fresh : pool;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+/* ================= mode / settings ui ================= */
+function fmtDuration(sec){
+  if(sec < 60) return sec + " 秒";
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return s ? m + " 分 " + s + " 秒" : m + " 分钟";
+}
+function persistSettings(){ saveJSON(SETTINGS_KEY, settings); }
+
+function renderMode(){
+  $("mode-cuff").setAttribute("aria-pressed", settings.mode === "cuff" ? "true" : "false");
+  $("mode-deep").setAttribute("aria-pressed", settings.mode === "deep" ? "true" : "false");
+  startBtn.textContent = settings.mode === "deep" ? "🔍 开始研究" : "▶ 开始演讲";
+  $("research-row").style.opacity = settings.mode === "deep" ? "1" : ".45";
+  if(!current && !drawing){
+    hintEl.innerHTML = settings.mode === "deep"
+      ? "点「抽一个词」，先研究 <b>" + settings.researchMin + " 分钟</b>想清楚，再开口讲。"
+      : "点「抽一个词」，落定后就开始计时。<br>讲的时候记住三步：<b>是什么？所以呢？然后呢？</b>";
+  }
+}
+function renderSettings(){
+  $("speech-val").textContent = fmtDuration(settings.speechSec);
+  $("speech-range").value = settings.speechSec;
+  var chips = $("speech-chips").querySelectorAll(".chip");
+  chips.forEach(function(ch){
+    ch.setAttribute("aria-pressed", +ch.dataset.sec === settings.speechSec ? "true" : "false");
+  });
+  $("research-val").textContent = settings.researchMin + " 分钟";
+  $("research-range").value = settings.researchMin;
+  $("mute").checked = settings.muted;
+  renderMode();
+}
+
+$("mode-cuff").addEventListener("click", function(){
+  settings.mode = "cuff"; persistSettings(); clickSound(); renderMode();
+});
+$("mode-deep").addEventListener("click", function(){
+  settings.mode = "deep"; persistSettings(); clickSound(); renderMode();
+});
+catSelect.addEventListener("change", function(){
+  settings.category = catSelect.value; persistSettings(); clickSound();
+});
+$("speech-chips").addEventListener("click", function(e){
+  var ch = e.target.closest(".chip"); if(!ch) return;
+  settings.speechSec = +ch.dataset.sec; persistSettings(); clickSound(); renderSettings();
+});
+$("speech-range").addEventListener("input", function(e){
+  settings.speechSec = +e.target.value; persistSettings(); renderSettings();
+});
+$("research-range").addEventListener("input", function(e){
+  settings.researchMin = +e.target.value; persistSettings(); renderSettings();
+});
+$("mute").addEventListener("change", function(e){
+  settings.muted = e.target.checked; persistSettings();
+  if(!settings.muted) clickSound();
+});
+
+/* ================= draw ================= */
+drawBtn.addEventListener("click", function(){
+  if(drawing) return;
+  drawing = true;
+  drawBtn.disabled = true; startBtn.disabled = true;
+  drawBtn.textContent = "抽题中…";
+  var pool = poolFor(settings.category);
+  var final = pickWord(pool);
+  var start = performance.now(), total = 2400;
+  wordEl.classList.remove("placeholder", "settle");
+  wordEl.classList.add("spinning");
+
+  function step(now){
+    var p = Math.min(1, (now - start) / total);
+    if(p >= 1){
+      current = final;
+      recent.push(final.word);
+      if(recent.length > 14) recent = recent.slice(-14);
+      wordEl.textContent = final.word;
+      wordCatEl.textContent = final.category;
+      wordEl.classList.remove("spinning");
+      wordEl.classList.add("settle");
+      hintEl.innerHTML = settings.mode === "deep"
+        ? "先研究 <b>" + settings.researchMin + " 分钟</b>：它是什么？为什么重要？举个例子。"
+        : "就是它了。点「开始演讲」，<b>" + fmtDuration(settings.speechSec) + "</b>讲完它。";
+      drawBtn.disabled = false; startBtn.disabled = false;
+      drawBtn.textContent = "🎲 换一个词";
+      drawing = false;
+      settleSound();
+      return;
+    }
+    var shown = pool[Math.floor(Math.random() * pool.length)];
+    wordEl.textContent = shown.word;
+    wordCatEl.textContent = shown.category;
+    tickSound();
+    var delay = 45 + Math.pow(p, 2.2) * 320;   /* ease-out: flashes slow down */
+    setTimeout(function(){ requestAnimationFrame(step); }, delay);
+  }
+  requestAnimationFrame(step);
+});
+
+/* ================= timer overlay ================= */
+var overlay = $("overlay"), ring = $("ring");
+var RING_C = 2 * Math.PI * 88;
+ring.style.strokeDasharray = RING_C;
+ring.style.strokeDashoffset = 0;
+
+var timer = null; /* {phase:'research'|'speech', total, remain, paused, raf, last} */
+
+function fmtClock(sec){
+  sec = Math.max(0, Math.ceil(sec));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return m + ":" + (s < 10 ? "0" : "") + s;
+}
+function renderTimer(){
+  if(!timer) return;
+  $("ov-time").textContent = fmtClock(timer.remain);
+  $("ov-of").textContent = "共 " + fmtDuration(timer.total);
+  var frac = timer.total ? timer.remain / timer.total : 0;
+  ring.style.strokeDashoffset = RING_C * (1 - frac);
+  var pills = $("ov-pills").querySelectorAll(".pill");
+  if(timer.phase === "speech"){
+    var elapsed = 1 - frac;
+    var active = Math.min(2, Math.floor(elapsed * 3));
+    pills.forEach(function(pill, i){
+      pill.className = "pill" + (i === active ? " on" : i < active ? " done" : "");
+    });
+  }
+}
+function stopLoop(){
+  if(timer && timer.raf) cancelAnimationFrame(timer.raf);
+  if(timer) timer.raf = null;
+}
+function loop(now){
+  if(!timer || timer.paused) return;
+  if(timer.last == null) timer.last = now;
+  var dt = (now - timer.last) / 1000;
+  timer.last = now;
+  timer.remain -= dt;
+  if(timer.remain <= 0){
+    timer.remain = 0;
+    renderTimer();
+    onPhaseEnd();
+    return;
+  }
+  renderTimer();
+  timer.raf = requestAnimationFrame(loop);
+}
+function beginPhase(phase){
+  stopLoop();
+  var total = phase === "research" ? settings.researchMin * 60 : settings.speechSec;
+  timer = { phase: phase, total: total, remain: total, paused: false, raf: null, last: null };
+  $("ov-timer").style.display = "";
+  $("ov-review").style.display = "none";
+  $("ov-word").textContent = current.word;
+  $("ov-phase").textContent = phase === "research" ? "研究中 · 先想清楚" : "演讲中 · 开口讲";
+  ring.classList.toggle("research", phase === "research");
+  $("ov-pills").style.display = phase === "speech" ? "" : "none";
+  $("ov-hint").textContent = phase === "research"
+    ? "查一查、想一想：它是什么？为什么重要？能举什么例子？想好了随时点「研究完了」。"
+    : "是什么？所以呢？然后呢？卡住就停顿两秒，别用「嗯、啊」填。";
+  $("ov-next").style.display = phase === "research" ? "" : "none";
+  $("ov-finish").style.display = phase === "speech" ? "" : "none";
+  $("ov-pause").textContent = "⏸ 暂停";
+  renderTimer();
+  startSound();
+  timer.raf = requestAnimationFrame(loop);
+}
+function onPhaseEnd(){
+  stopLoop();
+  endSound();
+  if(timer.phase === "research"){
+    $("ov-phase").textContent = "研究时间到";
+    $("ov-hint").textContent = "想得差不多了，点「研究完了」，开始演讲。";
+    $("ov-pause").style.display = "none";
+    return;
+  }
+  showReview(true);
+}
+function openOverlay(){
+  overlay.classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function closeOverlay(){
+  stopLoop(); timer = null;
+  overlay.classList.remove("open");
+  document.body.style.overflow = "";
+}
+
+startBtn.addEventListener("click", function(){
+  if(!current || drawing) return;
+  clickSound();
+  openOverlay();
+  $("ov-pause").style.display = "";
+  beginPhase(settings.mode === "deep" ? "research" : "speech");
+});
+$("ov-close").addEventListener("click", function(){ clickSound(); closeOverlay(); });
+$("ov-pause").addEventListener("click", function(){
+  if(!timer) return;
+  clickSound();
+  timer.paused = !timer.paused;
+  timer.last = null;
+  $("ov-pause").textContent = timer.paused ? "▶ 继续" : "⏸ 暂停";
+  if(!timer.paused) timer.raf = requestAnimationFrame(loop);
+});
+$("ov-next").addEventListener("click", function(){
+  clickSound();
+  $("ov-pause").style.display = "";
+  beginPhase("speech");
+});
+$("ov-finish").addEventListener("click", function(){
+  clickSound(); stopLoop(); showReview(false);
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && overlay.classList.contains("open")) closeOverlay();
+});
+
+/* ================= review & records ================= */
+var fluency = 3;
+$("fluency").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if(!b) return;
+  fluency = +b.dataset.v; clickSound();
+  $("fluency").querySelectorAll("button").forEach(function(x){
+    x.setAttribute("aria-pressed", +x.dataset.v === fluency ? "true" : "false");
+  });
+});
+function showReview(timeUp){
+  $("ov-timer").style.display = "none";
+  $("ov-review").style.display = "";
+  $("review-title").textContent = timeUp ? "时间到 🎉" : "讲完了 🎉";
+  $("review-word").textContent = current ? current.word : "";
+  fluency = 3;
+  $("fluency").querySelectorAll("button").forEach(function(x){
+    x.setAttribute("aria-pressed", +x.dataset.v === 3 ? "true" : "false");
+  });
+  $("chk-conclusion").checked = false;
+  $("chk-logic").checked = false;
+  $("chk-fillers").checked = false;
+}
+$("review-save").addEventListener("click", function(){
+  if(current){
+    records.push({
+      word: current.word,
+      category: current.category,
+      mode: settings.mode,
+      speechSec: settings.speechSec,
+      fluency: fluency,
+      checks: {
+        conclusion: $("chk-conclusion").checked,
+        logic: $("chk-logic").checked,
+        fillers: $("chk-fillers").checked
+      },
+      at: new Date().toISOString()
+    });
+    saveJSON(RECORDS_KEY, records);
+    renderRecords();
+  }
+  clickSound();
+  closeOverlay();
+  toast("记下了，今天又开口了一次 ✓");
+});
+$("review-skip").addEventListener("click", function(){ clickSound(); closeOverlay(); });
+
+function dayKey(d){
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+function renderRecords(){
+  var today = dayKey(new Date());
+  var todayCount = 0, days = {};
+  records.forEach(function(r){
+    var k = dayKey(new Date(r.at));
+    days[k] = true;
+    if(k === today) todayCount++;
+  });
+  var streak = 0, cursor = new Date();
+  if(!days[dayKey(cursor)]) cursor.setDate(cursor.getDate() - 1);
+  while(days[dayKey(cursor)]){ streak++; cursor.setDate(cursor.getDate() - 1); }
+
+  $("stat-today").textContent = todayCount;
+  $("stat-streak").textContent = streak;
+  $("stat-total").textContent = records.length;
+
+  var list = $("records");
+  list.innerHTML = "";
+  var recentList = records.slice(-8).reverse();
+  $("records-empty").style.display = recentList.length ? "none" : "";
+  recentList.forEach(function(r){
+    var li = document.createElement("li");
+    var d = new Date(r.at);
+    var dateStr = (d.getMonth() + 1) + "月" + d.getDate() + "日 " +
+      (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+    var stars = "";
+    for(var i = 1; i <= 5; i++) stars += i <= r.fluency ? "★" : "☆";
+    var tags = [];
+    if(r.checks){
+      if(r.checks.conclusion) tags.push("结论清楚");
+      if(r.checks.logic) tags.push("逻辑顺");
+      if(r.checks.fillers) tags.push("填充词少");
+    }
+    var left = document.createElement("span");
+    var w = document.createElement("span"); w.className = "w serif"; w.textContent = r.word;
+    var meta = document.createElement("span"); meta.className = "meta";
+    meta.textContent = " · " + (r.mode === "deep" ? "深度研究" : "即兴") + " · " + dateStr +
+      (tags.length ? " · " + tags.join(" / ") : "");
+    left.appendChild(w); left.appendChild(meta);
+    var st = document.createElement("span"); st.className = "stars"; st.textContent = stars;
+    li.appendChild(left); li.appendChild(st);
+    list.appendChild(li);
+  });
+}
+
+var toastTimer = null;
+function toast(msg){
+  var el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+}
+
+/* advice summaries: click sound */
+document.querySelectorAll("details > summary").forEach(function(s){
+  s.addEventListener("click", function(){ clickSound(); });
+});
+
+renderSettings();
+renderRecords();
+</script>
+</body>
+</html>
